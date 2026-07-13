@@ -1,0 +1,993 @@
+/* =========================================================================
+   Arrows — full game styles. Dark theme by default (matches the reference),
+   with a light variant via body:not(.dark).
+   ========================================================================= */
+
+:root {
+  /* dark is the default palette (variables overridden in body:not(.dark)) */
+  --bg: #11142a;
+  --bg-soft: #171b34;
+  --card: #1e2342;
+  --card-2: #222850;
+  --ink: #eef0ff;
+  --ink-soft: #8a90b8;
+  --navy: #cdd4ff;
+  --accent: #6c63ff;
+  --accent-2: #5b8cff;
+  --accent-grad: linear-gradient(135deg, #6c63ff 0%, #5b8cff 100%);
+  --heart: #ff5a73;
+  --gold: #ffc83d;
+  --grid-dot: rgba(205, 212, 255, 0.16);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.4);
+  --radius: 22px;
+  --radius-sm: 16px;
+  --speed: 0.26s;
+}
+
+body:not(.dark) {
+  --bg: #ffffff;
+  --bg-soft: #eef1f8;
+  --card: #e9ecf5;
+  --card-2: #f3f5fb;
+  --ink: #2b2f55;
+  --ink-soft: #8b90ab;
+  --navy: #1b2244;
+  --grid-dot: rgba(43, 47, 85, 0.22);
+  --shadow: 0 10px 30px rgba(43, 47, 85, 0.12);
+  --shadow-sm: 0 4px 14px rgba(43, 47, 85, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  transition: background var(--speed), color var(--speed);
+}
+
+/* phone frame */
+.phone {
+  position: relative;
+  width: min(440px, 100vw);
+  height: min(940px, 100vh);
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: background var(--speed);
+}
+@media (min-width: 470px) {
+  .phone {
+    border-radius: 38px;
+    height: 900px;
+    border: 10px solid #0b0d1c;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* screens */
+.screen {
+  position: absolute;
+  inset: 0;
+  bottom: 80px;
+  padding: 22px 20px;
+  display: none;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity var(--speed), transform var(--speed);
+  overflow-y: auto;
+}
+.screen.is-active {
+  display: flex;
+  opacity: 1;
+  transform: none;
+}
+
+/* =================== HOME =================== */
+.screen--home {
+  justify-content: space-between;
+  text-align: center;
+}
+.home-top {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--card);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 800;
+  font-size: 16px;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.streak-fire {
+  font-size: 17px;
+}
+.home-center {
+  margin-top: -40px;
+}
+.logo {
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: var(--navy);
+  margin: 0;
+}
+.home-level {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.home-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 26px;
+}
+
+.btn {
+  border: none;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 17px;
+  border-radius: 999px;
+  padding: 16px 26px;
+  color: #fff;
+  transition: transform 0.12s ease, filter var(--speed);
+}
+.btn:active {
+  transform: scale(0.96);
+}
+.btn--primary {
+  background: var(--accent-grad);
+  box-shadow: 0 12px 26px rgba(108, 99, 255, 0.45);
+}
+.btn--play {
+  width: 78%;
+  font-size: 19px;
+  padding: 18px;
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--accent);
+  border: 2px solid var(--accent);
+  padding: 12px 18px;
+}
+
+/* =================== COLLECTION =================== */
+.section-head {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+  margin: 16px 4px 12px;
+  position: relative;
+}
+.section-head::after {
+  content: "";
+  display: inline-block;
+  height: 2px;
+  width: 56%;
+  background: var(--card);
+  border-radius: 2px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+.record-row,
+.award-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.record-card,
+.award-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 16px 8px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.record-emoji,
+.award-emoji {
+  font-size: 40px;
+  line-height: 1;
+}
+.record-value {
+  font-size: 22px;
+  font-weight: 800;
+  margin-top: 4px;
+}
+.record-name,
+.award-name {
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 8px;
+  color: var(--ink);
+}
+.record-date {
+  font-size: 11px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+.award-card.is-locked {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.trophy-card.is-locked {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.trophy-year {
+  font-weight: 800;
+  font-size: 18px;
+  margin: 2px 4px 12px;
+}
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.trophy-card {
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  padding: 16px 6px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.trophy-emoji {
+  font-size: 38px;
+}
+.trophy-month {
+  font-weight: 800;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.trophy-progress {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+/* =================== CHALLENGE =================== */
+/* Reusable shell: trophy, progress bar, month nav, calendar, actions.
+   Structure only (Step 5) — uses existing design tokens. */
+.screen--challenge {
+  overflow-y: auto;
+  text-align: center;
+}
+.challenge-trophy {
+  font-size: 58px;
+  line-height: 1;
+  margin: 2px 0 10px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+  transition: opacity var(--speed), filter var(--speed);
+}
+/* Placeholder trophy states (swap for real artwork later; #id stays). */
+.challenge-trophy.is-locked {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.challenge-trophy.is-progress {
+  opacity: 0.9;
+}
+.challenge-trophy.is-complete {
+  filter: drop-shadow(0 0 12px var(--gold));
+}
+.challenge-streak-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.challenge-progress {
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto 14px;
+}
+.challenge-progress-bar {
+  height: 10px;
+  background: var(--card);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.challenge-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--accent-grad);
+  border-radius: 999px;
+  transition: width var(--speed);
+}
+.challenge-progress-label {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.challenge-monthnav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.challenge-month-title {
+  min-width: 140px;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.challenge-calendar {
+  padding: 12px;
+  margin-bottom: 16px;
+  background: var(--card);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+.challenge-weekdays,
+.challenge-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.challenge-weekdays {
+  margin-bottom: 8px;
+}
+.challenge-weekday {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.challenge-calendar-grid {
+  min-height: 168px;
+}
+/* Calendar day cell + states. */
+.challenge-day {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--card-2);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.challenge-day.is-empty {
+  background: transparent;
+}
+.challenge-day.is-disabled {
+  opacity: 0.32;
+}
+.challenge-day.is-done {
+  background: var(--accent-grad);
+  color: #fff;
+}
+.challenge-day.is-today {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.challenge-day.is-selected {
+  box-shadow: 0 0 0 2px var(--gold) inset;
+}
+.challenge-day[data-cal-day] {
+  cursor: pointer;
+}
+.challenge-day[data-cal-day]:active {
+  transform: scale(0.94);
+}
+.challenge-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.challenge-actions .btn {
+  width: 78%;
+}
+.challenge-actions .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* =================== GAME =================== */
+.game-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.game-topbar-left {
+  display: flex;
+  gap: 10px;
+}
+.game-topbar-right {
+  width: 102px;
+}
+.icon-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: none;
+  background: var(--card);
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.12s ease;
+  display: grid;
+  place-items: center;
+}
+.icon-btn:active {
+  transform: scale(0.9);
+}
+.lives {
+  display: flex;
+  gap: 6px;
+}
+.heart {
+  font-size: 24px;
+  line-height: 1;
+  color: var(--heart);
+  transition: transform 0.2s ease, opacity 0.3s ease, filter 0.3s ease;
+}
+.heart.is-lost {
+  opacity: 0.22;
+  filter: grayscale(1);
+  transform: scale(0.8);
+}
+.heart.pulse {
+  animation: heartPulse 0.4s ease;
+}
+@keyframes heartPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.45);
+  }
+}
+.game-divider {
+  height: 2px;
+  background: var(--card);
+  border-radius: 2px;
+  margin: 14px 0 6px;
+}
+.board-wrap {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.board {
+  position: relative;
+}
+/* ── Snake-arrow board (maze of winding lines) ────────── */
+
+/* Dotted grid drawn behind the arrows (SVG pattern, one <rect> fill). */
+.grid-dots circle {
+  fill: var(--grid-dot);
+}
+
+/* SVG <g> element per snake arrow — handles click, animate, state */
+.arrow {
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+/* The winding line (SVG <path>, stroke-width set inline) */
+.arrow-body {
+  stroke: var(--navy);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.18s ease;
+}
+
+/* The solid triangle pointer at the head (filled, softly rounded corners) */
+.arrow-head {
+  fill: var(--navy);
+  stroke: var(--navy);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: fill 0.18s ease, stroke 0.18s ease;
+}
+
+/* Fat invisible stroke over the line = generous tap target */
+.arrow-hit {
+  stroke: #000;
+  stroke-opacity: 0;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+
+/* Hint glow: the whole snake pulses accent */
+.arrow.is-hintable .arrow-body {
+  animation: hintGlowLine 1s ease infinite;
+}
+.arrow.is-hintable .arrow-head {
+  animation: hintGlowHead 1s ease infinite;
+}
+@keyframes hintGlowLine {
+  0%,
+  100% {
+    stroke: var(--navy);
+  }
+  50% {
+    stroke: var(--accent);
+    filter: drop-shadow(0 0 6px rgba(108, 99, 255, 0.7));
+  }
+}
+@keyframes hintGlowHead {
+  0%,
+  100% {
+    fill: var(--navy);
+    stroke: var(--navy);
+  }
+  50% {
+    fill: var(--accent);
+    stroke: var(--accent);
+    filter: drop-shadow(0 0 6px rgba(108, 99, 255, 0.7));
+  }
+}
+
+/* Red flash on blocked arrow (the bounce-back nudge is JS-driven) */
+.arrow.blocked-flash .arrow-body {
+  stroke: var(--heart) !important;
+}
+.arrow.blocked-flash .arrow-head {
+  fill: var(--heart) !important;
+  stroke: var(--heart) !important;
+}
+
+/* Path-line overlay (# button) — inserted as first child of board SVG */
+.paths-layer {
+  pointer-events: none;
+}
+.paths-layer .path-clear {
+  stroke: var(--accent);
+  opacity: 0.6;
+}
+.paths-layer .path-blocked {
+  stroke: var(--ink-soft);
+  opacity: 0.35;
+}
+.spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 5;
+  animation: spark 0.5s ease-out forwards;
+}
+@keyframes spark {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.2);
+    opacity: 0;
+  }
+}
+.game-hint-text {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 13px;
+  margin: 4px 0;
+  min-height: 18px;
+}
+.power-bar {
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+  padding: 6px 0 4px;
+}
+.power-btn {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: none;
+  background: var(--card);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s ease;
+}
+.power-btn:active {
+  transform: scale(0.9);
+}
+.power-btn.is-active {
+  background: var(--accent);
+}
+.power-btn.is-active .power-ico {
+  color: #fff;
+}
+.power-ico {
+  font-size: 24px;
+}
+.power-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.power-badge.is-empty {
+  background: var(--ink-soft);
+}
+
+/* =================== SETTINGS =================== */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 8px;
+}
+.settings-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 4px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 0;
+  border-bottom: 1px solid rgba(139, 144, 171, 0.16);
+  width: 100%;
+}
+.setting-row:last-child {
+  border-bottom: none;
+}
+.setting-row--btn {
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.setting-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.s-ico {
+  font-size: 18px;
+  width: 22px;
+  text-align: center;
+}
+.setting-value {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.toggle {
+  width: 54px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  background: #4a5078;
+  position: relative;
+  cursor: pointer;
+  transition: background var(--speed);
+  flex: none;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--speed);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.toggle[aria-checked="true"] {
+  background: var(--accent);
+}
+.toggle[aria-checked="true"]::after {
+  transform: translateX(24px);
+}
+
+/* =================== BOTTOM NAV =================== */
+.bottomnav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 80px;
+  background: var(--bg-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  border-top: 1px solid rgba(139, 144, 171, 0.16);
+  z-index: 20;
+}
+.nav-item {
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px 14px;
+  border-radius: 16px;
+  transition: color var(--speed), background var(--speed);
+}
+.nav-ico {
+  font-size: 20px;
+}
+.nav-item.is-active {
+  color: var(--accent);
+  background: rgba(108, 99, 255, 0.14);
+}
+.nav-item--locked {
+  opacity: 0.6;
+}
+
+/* =================== OVERLAY / DIALOG =================== */
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 7, 18, 0.6);
+  backdrop-filter: blur(3px);
+  display: none;
+  place-items: center;
+  z-index: 40;
+  opacity: 0;
+  transition: opacity var(--speed);
+}
+.overlay.is-active {
+  display: grid;
+  opacity: 1;
+}
+.dialog {
+  width: 84%;
+  background: var(--bg-soft);
+  border-radius: 26px;
+  padding: 26px 22px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  transform: scale(0.86);
+  transition: transform var(--speed);
+}
+.overlay.is-active .dialog {
+  transform: scale(1);
+}
+.dialog-title {
+  margin: 0 0 8px;
+  font-size: 23px;
+  color: var(--navy);
+}
+.dialog-stars {
+  font-size: 36px;
+  letter-spacing: 6px;
+  margin: 4px 0;
+  min-height: 42px;
+  color: var(--gold);
+}
+/* Large single-emoji variant (e.g. the daily-streak flame). */
+.dialog-stars--icon {
+  font-size: 64px;
+  letter-spacing: 0;
+  line-height: 1.1;
+  min-height: 72px;
+}
+.dialog-msg {
+  color: var(--ink-soft);
+  font-size: 15px;
+  margin: 6px 0 18px;
+  white-space: pre-line;
+}
+.dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dialog-actions .btn {
+  width: 100%;
+}
+.lang-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.lang-option {
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lang-option.is-current {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* =================== ACHIEVEMENT (record detail) =================== */
+/* Full-screen page reusing the .screen system + theme tokens. Slides in from
+   the right (Play-Store-style push) via a transform override on .screen. */
+.screen--achievement {
+  bottom: 0;
+  justify-content: space-between;
+  transform: translateX(40px);
+}
+.screen--achievement.is-active {
+  transform: none;
+}
+.achievement-topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.achievement-topbar-spacer {
+  width: 46px;
+  flex: none;
+}
+.achievement-title {
+  flex: 1;
+  text-align: center;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--navy);
+}
+.achievement-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+.achievement-icon {
+  font-size: 96px;
+  line-height: 1;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.45));
+}
+.achievement-icon.is-animate {
+  animation: achievementPop 0.6s ease,
+    achievementFloat 3s ease-in-out 0.6s infinite;
+}
+/* Locked award icon — matches the greyed-out award-card look. */
+.achievement-icon.is-locked {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.achievement-value {
+  font-size: 66px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--gold);
+}
+.achievement-date {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.achievement-headline {
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.achievement-msg {
+  margin: 2px 18px 0;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+.achievement-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+.achievement-actions .btn {
+  width: 100%;
+}
+.achievement-current {
+  margin: -2px 0 2px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.achievement-current.pulse {
+  animation: achievementPulse 0.4s ease;
+}
+@keyframes achievementPop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes achievementFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes achievementPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+.phone.viewing-subpage .bottomnav {
+  transform: translateY(100%);
+}
+
+/* =================== TOAST =================== */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 100px;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--speed), transform var(--speed);
+  z-index: 50;
+  white-space: nowrap;
+  max-width: 86%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast.is-show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.phone.in-game .bottomnav {
+  transform: translateY(100%);
+}
+.bottomnav {
+  transition: transform var(--speed);
+}

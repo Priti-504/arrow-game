@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#11142a" />
+    <title>Arrows</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body class="dark">
+    <div class="phone" id="phone">
+      <!-- ===================== HOME ===================== -->
+      <section class="screen screen--home is-active" id="screen-home">
+        <div class="home-top">
+          <div class="streak-chip" id="streak-chip" title="Daily streak">
+            <span class="streak-fire">🔥</span>
+            <span id="streak-count">0</span>
+          </div>
+        </div>
+        <div class="home-center">
+          <h1 class="logo"><span class="logo-mark">▲</span>rrows</h1>
+          <p class="home-level" id="home-level">Level 1</p>
+        </div>
+        <div class="home-actions">
+          <button class="btn btn--primary btn--play" data-action="play" data-i18n="play">
+            Play
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== COLLECTION ===================== -->
+      <section class="screen screen--collection" id="screen-collection">
+        <h2 class="section-head" data-i18n="records">Records</h2>
+        <div class="record-row" id="record-row"></div>
+
+        <h2 class="section-head" data-i18n="awards">Awards</h2>
+        <div class="award-row" id="award-row"></div>
+
+        <h2 class="section-head" data-i18n="challengeTrophies">Challenge Trophies</h2>
+        <div class="trophy-years" id="trophy-years"></div>
+      </section>
+
+      <!-- ===================== ACHIEVEMENT (record detail) ===================== -->
+      <section class="screen screen--achievement" id="screen-achievement">
+        <header class="achievement-topbar">
+          <button class="icon-btn" data-action="achievement-back" aria-label="Back">◀</button>
+          <h2 class="achievement-title" id="achievement-title"></h2>
+          <span class="achievement-topbar-spacer"></span>
+        </header>
+
+        <div class="achievement-body">
+          <div class="achievement-icon" id="achievement-icon">🔥</div>
+          <div class="achievement-value" id="achievement-value">0</div>
+          <div class="achievement-date" id="achievement-date">—</div>
+          <div class="achievement-headline" id="achievement-headline"></div>
+          <p class="achievement-msg" id="achievement-msg"></p>
+        </div>
+
+        <div class="achievement-actions">
+          <button class="btn btn--primary" data-action="achievement-current" id="achievement-current-btn"></button>
+          <p class="achievement-current" id="achievement-current"></p>
+          <button class="btn btn--ghost" data-action="achievement-back" data-i18n="close">Close</button>
+        </div>
+      </section>
+
+      <!-- ===================== TROPHY DETAIL (month) ===================== -->
+      <section class="screen screen--achievement" id="screen-trophy">
+        <header class="achievement-topbar">
+          <button class="icon-btn" data-action="trophy-back" aria-label="Back">◀</button>
+          <h2 class="achievement-title" id="trophy-detail-title"></h2>
+          <span class="achievement-topbar-spacer"></span>
+        </header>
+
+        <div class="achievement-body">
+          <div class="achievement-icon challenge-trophy" id="trophy-detail-icon">🏆</div>
+          <div class="achievement-headline" id="trophy-detail-monthyear"></div>
+          <div class="challenge-progress">
+            <div class="challenge-progress-bar">
+              <div class="challenge-progress-fill" id="trophy-detail-fill"></div>
+            </div>
+            <div class="challenge-progress-label" id="trophy-detail-days"></div>
+          </div>
+        </div>
+
+        <div class="achievement-actions">
+          <button class="btn btn--primary" data-action="trophy-goto" data-i18n="goToMonth">Go to Month</button>
+          <button class="btn btn--ghost" data-action="trophy-back" data-i18n="close">Close</button>
+        </div>
+      </section>
+
+      <!-- ===================== AWARD DETAIL ===================== -->
+      <section class="screen screen--achievement" id="screen-award">
+        <header class="achievement-topbar">
+          <button class="icon-btn" data-action="award-back" aria-label="Back">◀</button>
+          <h2 class="achievement-title" id="award-detail-title"></h2>
+          <span class="achievement-topbar-spacer"></span>
+        </header>
+
+        <div class="achievement-body">
+          <div class="achievement-icon" id="award-detail-icon">🏅</div>
+          <div class="achievement-date" id="award-detail-status"></div>
+          <p class="achievement-msg" id="award-detail-msg"></p>
+          <div class="challenge-progress" id="award-detail-progress">
+            <div class="challenge-progress-bar">
+              <div class="challenge-progress-fill" id="award-detail-fill"></div>
+            </div>
+            <div class="challenge-progress-label" id="award-detail-label"></div>
+          </div>
+          <div class="achievement-headline" id="award-detail-max"></div>
+        </div>
+
+        <div class="achievement-actions">
+          <button class="btn btn--primary" data-action="award-back" data-i18n="close">Close</button>
+        </div>
+      </section>
+
+      <!-- ===================== GAME ===================== -->
+      <section class="screen screen--game" id="screen-game">
+        <header class="game-topbar">
+          <div class="game-topbar-left">
+            <button class="icon-btn" data-action="back" aria-label="Back">◀</button>
+            <button class="icon-btn" data-action="undo" aria-label="Undo">↺</button>
+          </div>
+          <div class="lives" id="lives" aria-label="Lives"></div>
+          <div class="game-topbar-right"></div>
+        </header>
+        <div class="game-divider"></div>
+
+        <div class="board-wrap">
+          <div class="board" id="board"></div>
+        </div>
+
+        <p class="game-hint-text" id="game-hint-text" data-i18n="tapHint">
+          Tap an arrow whose path to the edge is clear.
+        </p>
+
+        <div class="power-bar">
+          <button class="power-btn" data-action="hint" aria-label="Hint">
+            <span class="power-ico">💡</span>
+            <span class="power-badge" id="hint-badge">3</span>
+          </button>
+          <button class="power-btn" data-action="paths" aria-label="Show paths">
+            <span class="power-ico">＃</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== SETTINGS ===================== -->
+      <section class="screen screen--settings" id="screen-settings">
+        <div class="settings-list">
+          <div class="settings-card">
+            <button class="setting-row setting-row--btn" data-action="language">
+              <span class="setting-label"><span class="s-ico">🌐</span><span data-i18n="language">Language</span></span>
+              <span class="setting-value"><span id="lang-value">English</span> ›</span>
+            </button>
+            <div class="setting-row">
+              <span class="setting-label"><span class="s-ico">〰️</span><span data-i18n="vibrations">Vibrations</span></span>
+              <button class="toggle" data-toggle="vibration" role="switch"></button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label"><span class="s-ico">🔊</span><span data-i18n="sounds">Sounds</span></span>
+              <button class="toggle" data-toggle="sound" role="switch"></button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label"><span class="s-ico">🌙</span><span data-i18n="darkMode">Dark mode</span></span>
+              <button class="toggle" data-toggle="dark" role="switch"></button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="setting-row">
+              <span class="setting-label"><span class="s-ico">👤</span><span data-i18n="accountConnection">Account Connection</span></span>
+              <button class="toggle" data-toggle="account" role="switch"></button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="setting-row">
+              <span class="setting-label"><span class="s-ico">🚫</span><span data-i18n="removeAds">Remove Ads</span></span>
+              <button class="toggle" data-toggle="removeAds" role="switch"></button>
+            </div>
+            <button class="setting-row setting-row--btn" data-action="restore">
+              <span class="setting-label"><span class="s-ico">↻</span><span data-i18n="restorePurchases">Restore purchases</span></span>
+            </button>
+          </div>
+
+          <div class="settings-card">
+            <button class="setting-row setting-row--btn" data-action="rate">
+              <span class="setting-label"><span class="s-ico">⭐</span><span data-i18n="rateUs">Rate us</span></span>
+            </button>
+            <button class="setting-row setting-row--btn" data-action="write">
+              <span class="setting-label"><span class="s-ico">✏️</span><span data-i18n="writeUs">Write us</span></span>
+            </button>
+          </div>
+
+          <div class="settings-card">
+            <button class="setting-row setting-row--btn" data-action="privacy">
+              <span class="setting-label"><span class="s-ico">📄</span><span data-i18n="privacy">Privacy</span></span>
+            </button>
+            <button class="setting-row setting-row--btn" data-action="terms">
+              <span class="setting-label"><span class="s-ico">ℹ️</span><span data-i18n="termsOfService">Terms of Service</span></span>
+            </button>
+          </div>
+
+          <div class="settings-card">
+            <button class="setting-row setting-row--btn" data-action="reset">
+              <span class="setting-label"><span class="s-ico">↩️</span><span data-i18n="resetProgress">Reset progress</span></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== CHALLENGE ===================== -->
+      <!-- Permanent entry point for challenge features. Slots below are filled
+           by later steps (calendar, monthly progress, streak, rewards). -->
+      <section class="screen screen--challenge" id="screen-challenge">
+        <!-- Structure only (Step 5). IDs are populated by later logic steps. -->
+        <div class="challenge-trophy" id="challenge-trophy">🏆</div>
+
+        <div class="challenge-streak-row">
+          <div class="streak-chip" id="challenge-streak" title="Daily challenge streak">
+            <span class="streak-fire">🔥</span>
+            <span id="challenge-streak-count">0</span>
+          </div>
+        </div>
+
+        <div class="challenge-progress" id="challenge-progress">
+          <div class="challenge-progress-bar">
+            <div class="challenge-progress-fill" id="challenge-progress-fill"></div>
+          </div>
+          <div class="challenge-progress-label" id="challenge-progress-label">0 / 31</div>
+        </div>
+
+        <div class="challenge-monthnav">
+          <button class="icon-btn" id="challenge-prev" data-action="challenge-prev" aria-label="Previous month">◀</button>
+          <h2 class="challenge-month-title" id="challenge-month">July 2026</h2>
+          <button class="icon-btn" id="challenge-next" data-action="challenge-next" aria-label="Next month">▶</button>
+        </div>
+
+        <div class="challenge-calendar" id="challenge-calendar">
+          <div class="challenge-weekdays" id="challenge-weekdays">
+            <span class="challenge-weekday">S</span>
+            <span class="challenge-weekday">M</span>
+            <span class="challenge-weekday">T</span>
+            <span class="challenge-weekday">W</span>
+            <span class="challenge-weekday">T</span>
+            <span class="challenge-weekday">F</span>
+            <span class="challenge-weekday">S</span>
+          </div>
+          <div class="challenge-calendar-grid" id="challenge-calendar-grid"></div>
+        </div>
+
+        <div class="challenge-actions" id="challenge-actions">
+          <button class="btn btn--primary" data-action="play-daily" data-i18n="playDaily">
+            Play Today's Challenge
+          </button>
+          <button class="btn btn--ghost" data-action="challenge-back" data-i18n="backHome">
+            Back to Home
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================== BOTTOM NAV ===================== -->
+      <nav class="bottomnav" id="bottomnav">
+        <button class="nav-item is-active" data-nav="home">
+          <span class="nav-ico">⌂</span><span class="nav-txt" data-i18n="home">Home</span>
+        </button>
+        <button class="nav-item nav-item--locked" data-nav="locked20">
+          <span class="nav-ico">🔒</span><span class="nav-txt">Level 20</span>
+        </button>
+        <button class="nav-item" data-nav="collection">
+          <span class="nav-ico">★</span><span class="nav-txt" data-i18n="collection">Collection</span>
+        </button>
+        <button class="nav-item" data-nav="settings">
+          <span class="nav-ico">⚙</span><span class="nav-txt" data-i18n="settings">Settings</span>
+        </button>
+      </nav>
+
+      <!-- ===================== OVERLAYS ===================== -->
+      <div class="overlay" id="overlay">
+        <div class="dialog" id="dialog">
+          <h3 class="dialog-title" id="dialog-title"></h3>
+          <div class="dialog-stars" id="dialog-stars"></div>
+          <p class="dialog-msg" id="dialog-msg"></p>
+          <div class="dialog-actions" id="dialog-actions"></div>
+        </div>
+      </div>
+
+      <!-- language picker -->
+      <div class="overlay" id="lang-overlay">
+        <div class="dialog">
+          <h3 class="dialog-title" data-i18n="selectLanguage">Select language</h3>
+          <div class="lang-list" id="lang-list"></div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="js/engine.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/levels.js"></script>
+    <script src="js/challenges.js"></script>
+    <script src="js/ui.js"></script>
+  </body>
+</html>

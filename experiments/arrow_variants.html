@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arrow ending — variant experiment (visual only)</title>
+<style>
+  body { margin: 0; background: #11142a; color: #eef0ff; font: 14px system-ui, sans-serif; padding: 20px; }
+  h1 { font-size: 18px; }
+  p.note { color: #8a90b8; max-width: 720px; }
+  .grid { display: grid; grid-template-columns: 120px repeat(4, 1fr); gap: 10px; align-items: center; }
+  .grid > .col-head { text-align: center; font-weight: 700; padding: 6px 0; }
+  .grid > .row-head { color: #8a90b8; }
+  .cell { background: #1e2342; border-radius: 14px; display: grid; place-items: center; padding: 8px; }
+  svg { display: block; }
+  .arrow-body { stroke: #cdd4ff; fill: none; stroke-linejoin: round; }
+  .arrow-head { fill: #cdd4ff; stroke: #cdd4ff; stroke-linejoin: round; stroke-linecap: round; }
+  .desc { color:#8a90b8; font-size:12px; margin-top:4px; }
+</style>
+</head>
+<body>
+  <h1>Arrow ending — Variant A / B / C (visual comparison)</h1>
+  <p class="note">
+    Same representative arrows rendered four ways. Engine/geometry constants mirror the app.
+    Compare the <b>ending</b> of the long-vertical + L-turn rows against the reference rows.
+    A = reduce STEM · B = butt linecap on body · C = reduce STEM + move head base forward.
+  </p>
+  <div class="grid" id="grid"></div>
+
+<script>
+(function () {
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var cellSize = 46;
+  var CORNER = 0.18, TIP = 0.30, HEAD_HALF_W = 0.13;
+  var LINE_W = function (s) { return Math.max(2, s * 0.085); };
+  var DIRS = { up:{dr:-1,dc:0}, down:{dr:1,dc:0}, left:{dr:0,dc:-1}, right:{dr:0,dc:1} };
+
+  // Four configs. HEAD_LEN + STEM + linecap are what the variants tweak.
+  var CONFIGS = [
+    { name:'Current', HEAD_LEN:0.20, STEM:0.14, cap:'round' },
+    { name:'A · STEM↓', HEAD_LEN:0.20, STEM:0.12, cap:'round' },
+    { name:'B · butt cap', HEAD_LEN:0.20, STEM:0.14, cap:'butt' },
+    { name:'C · STEM↓ + base→', HEAD_LEN:0.18, STEM:0.13, cap:'round' },
+  ];
+
+  function center(p){ return [p.c*cellSize + cellSize/2, p.r*cellSize + cellSize/2]; }
+  function roundedPathD(pts, radius){
+    var d = 'M ' + pts[0][0] + ' ' + pts[0][1];
+    for (var i=1;i<pts.length-1;i++){
+      var px=pts[i][0],py=pts[i][1], ax=pts[i-1][0],ay=pts[i-1][1], bx=pts[i+1][0],by=pts[i+1][1];
+      var inLen=Math.hypot(px-ax,py-ay), outLen=Math.hypot(bx-px,by-py);
+      var r=Math.min(radius,inLen/2,outLen/2);
+      d += ' L ' + (px-((px-ax)/inLen)*r) + ' ' + (py-((py-ay)/inLen)*r) +
+           ' Q ' + px + ' ' + py + ' ' + (px+((bx-px)/outLen)*r) + ' ' + (py+((by-py)/outLen)*r);
+    }
+    var last=pts[pts.length-1];
+    d += ' L ' + last[0] + ' ' + last[1];
+    return d;
+  }
+  function snakeBodyD(pts, d, cfg){
+    var hx=pts[pts.length-1][0], hy=pts[pts.length-1][1];
+    var stemEnd=[hx + d.dc*cellSize*cfg.STEM, hy + d.dr*cellSize*cfg.STEM];
+    return roundedPathD(pts.concat([stemEnd]), cellSize*CORNER);
+  }
+  function arrowHeadD(hx, hy, d, cfg){
+    var tipX=hx + d.dc*cellSize*TIP, tipY=hy + d.dr*cellSize*TIP;
+    var baseX=tipX - d.dc*cellSize*cfg.HEAD_LEN, baseY=tipY - d.dr*cellSize*cfg.HEAD_LEN;
+    var px=-d.dr, py=d.dc, w=cellSize*HEAD_HALF_W;
+    return 'M '+tipX+' '+tipY+' L '+(baseX+px*w)+' '+(baseY+py*w)+' L '+(baseX-px*w)+' '+(baseY-py*w)+' Z';
+  }
+
+  // representative arrows: {label, cells, dir}
+  var ARROWS = [
+    { label:'Long vertical ↑ + L-turn', dir:'up',   cells:[{r:5,c:1},{r:5,c:0},{r:4,c:0},{r:3,c:0},{r:2,c:0},{r:1,c:0},{r:0,c:0}] },
+    { label:'Long vertical ↓ + L-turn', dir:'down', cells:[{r:0,c:1},{r:0,c:0},{r:1,c:0},{r:2,c:0},{r:3,c:0},{r:4,c:0},{r:5,c:0}] },
+    { label:'Straight vertical ↓ (ref)', dir:'down', cells:[{r:0,c:0},{r:1,c:0},{r:2,c:0},{r:3,c:0},{r:4,c:0}] },
+    { label:'Horizontal → + L-turn (ref)', dir:'right', cells:[{r:0,c:0},{r:1,c:0},{r:1,c:1},{r:1,c:2},{r:1,c:3},{r:1,c:4}] },
+    { label:'Horizontal → (ref)', dir:'right', cells:[{r:0,c:0},{r:0,c:1},{r:0,c:2},{r:0,c:3},{r:0,c:4}] },
+  ];
+
+  function boundsOf(cells){
+    var minR=1e9,maxR=-1e9,minC=1e9,maxC=-1e9;
+    cells.forEach(function(p){ minR=Math.min(minR,p.r);maxR=Math.max(maxR,p.r);minC=Math.min(minC,p.c);maxC=Math.max(maxC,p.c); });
+    return {minR:minR,maxR:maxR,minC:minC,maxC:maxC};
+  }
+  function renderArrow(cellsRaw, dirName, cfg){
+    var b = boundsOf(cellsRaw);
+    // pad 1 cell around for the head/stem to breathe
+    var pad = 1;
+    var cols = (b.maxC-b.minC) + 1 + pad*2;
+    var rows = (b.maxR-b.minR) + 1 + pad*2;
+    var cells = cellsRaw.map(function(p){ return { r:p.r-b.minR+pad, c:p.c-b.minC+pad }; });
+    var d = DIRS[dirName];
+    var pts = cells.map(center);
+    var hx=pts[pts.length-1][0], hy=pts[pts.length-1][1];
+    var lineW = LINE_W(cellSize);
+    var W = cols*cellSize, H = rows*cellSize;
+    var svg = document.createElementNS(SVG_NS,'svg');
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.setAttribute('viewBox','0 0 '+W+' '+H);
+    var body=document.createElementNS(SVG_NS,'path');
+    body.setAttribute('class','arrow-body');
+    body.setAttribute('d', snakeBodyD(pts,d,cfg));
+    body.setAttribute('stroke-width', lineW);
+    body.setAttribute('stroke-linecap', cfg.cap);
+    svg.appendChild(body);
+    var head=document.createElementNS(SVG_NS,'path');
+    head.setAttribute('class','arrow-head');
+    head.setAttribute('d', arrowHeadD(hx,hy,d,cfg));
+    head.setAttribute('stroke-width', lineW*0.9);
+    svg.appendChild(head);
+    return svg;
+  }
+
+  var grid = document.getElementById('grid');
+  grid.appendChild(el('div','col-head',''));
+  CONFIGS.forEach(function(c){ grid.appendChild(el('div','col-head',c.name)); });
+  ARROWS.forEach(function(a){
+    grid.appendChild(el('div','row-head', a.label));
+    CONFIGS.forEach(function(c){
+      var cell=el('div','cell','');
+      cell.appendChild(renderArrow(a.cells, a.dir, c));
+      grid.appendChild(cell);
+    });
+  });
+  function el(tag,cls,txt){ var e=document.createElement(tag); e.className=cls; if(txt)e.textContent=txt; return e; }
+})();
+</script>
+</body>
+</html>
