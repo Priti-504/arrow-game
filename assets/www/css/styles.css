@@ -117,6 +117,10 @@ body {
   color: var(--ink);
   box-shadow: var(--shadow-sm);
 }
+/* Home streak pill is tappable (opens the Daily Streak detail page). */
+#streak-chip {
+  cursor: pointer;
+}
 .streak-fire {
   font-size: 17px;
 }
@@ -326,6 +330,17 @@ body {
   gap: 14px;
   margin-bottom: 12px;
 }
+/* Month arrows are disabled/hidden at the ends of the valid range. Using
+   visibility (not display) keeps the arrow's space so the title stays centered
+   — no layout shift. */
+.challenge-monthnav .icon-btn[disabled] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.challenge-monthnav .icon-btn.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
 .challenge-month-title {
   min-width: 140px;
   margin: 0;
@@ -357,13 +372,13 @@ body {
 .challenge-calendar-grid {
   min-height: 168px;
 }
-/* Calendar day cell + states. */
+/* Calendar day cell + states. Circular cells to match the reference. */
 .challenge-day {
   aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: 50%;
   background: var(--card-2);
   font-size: 13px;
   font-weight: 700;
@@ -375,9 +390,21 @@ body {
 .challenge-day.is-disabled {
   opacity: 0.32;
 }
+/* Completed days are a solid GREEN circle (Play-Store style), distinct from the
+   blue current-day (--accent) indicator. Scoped to the calendar cell only. The
+   white day number stays visible and centered inside the circle (via the base
+   .challenge-day flex centering + color:#fff here), matching the reference. */
 .challenge-day.is-done {
-  background: var(--accent-grad);
+  background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
   color: #fff;
+}
+/* Current day (today), started but not completed: a circular progress ring
+   (partial arc) with the number centered — never a full green circle. --pct
+   (0..100) is the live completion %. */
+.challenge-day.is-current {
+  background:
+    radial-gradient(closest-side, var(--card-2) 76%, transparent 77% 100%),
+    conic-gradient(var(--accent) calc(var(--pct, 0) * 1%), var(--card) 0);
 }
 .challenge-day.is-today {
   outline: 2px solid var(--accent);
@@ -438,6 +465,19 @@ body {
 .icon-btn:active {
   transform: scale(0.9);
 }
+.lives-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.difficulty-label {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
 .lives {
   display: flex;
   gap: 6px;
@@ -470,6 +510,15 @@ body {
   background: var(--card);
   border-radius: 2px;
   margin: 14px 0 6px;
+}
+/* The game screen has NO bottom nav (it slides away in-game) and needs maximum
+   room for the board, so it trims the shared screen padding and reclaims the
+   80px bottom-nav reservation — the puzzle fills nearly the whole playable area
+   (Play-Store style). Layout only: gameplay, hit-areas and the renderer are
+   unchanged (the board still scales responsively to fit). */
+.screen--game {
+  padding: 10px 8px;
+  bottom: 6px;
 }
 .board-wrap {
   flex: 1;
@@ -850,6 +899,60 @@ body {
   color: var(--accent);
 }
 
+/* =================== LEVEL COMPLETE CELEBRATION =================== */
+/* Reuses the .overlay backdrop/fade. Content = celebration word, plus themed
+   confetti. */
+.celebrate-overlay {
+  z-index: 45;
+}
+.celebrate-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti-piece {
+  position: absolute;
+  top: -24px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: confettiFall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(0) translateX(0) rotate(0); opacity: 0; }
+  8% { opacity: 1; }
+  100% {
+    transform: translateY(var(--fall)) translateX(var(--drift)) rotate(var(--rot));
+    opacity: 0.9;
+  }
+}
+.celebrate-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.celebrate-text {
+  font-size: 40px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: scale(0.6);
+}
+.celebrate-content.is-in .celebrate-text {
+  animation: celebrateTextIn 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.25) forwards;
+}
+@keyframes celebrateTextIn {
+  to { opacity: 1; transform: scale(1); }
+}
+
 /* =================== ACHIEVEMENT (record detail) =================== */
 /* Full-screen page reusing the .screen system + theme tokens. Slides in from
    the right (Play-Store-style push) via a transform override on .screen. */
@@ -955,6 +1058,52 @@ body {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.12); }
 }
+
+/* Daily Streak week row — reuses the calendar day tokens (var(--card-2),
+   accent-grad, accent outline, ink-soft) as CIRCULAR day indicators. */
+.streak-week {
+  width: 100%;
+  max-width: 320px;
+  margin: 6px auto 2px;
+}
+.streak-weekdays,
+.streak-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.streak-weekdays {
+  margin-bottom: 6px;
+}
+.streak-weekday {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.streak-day {
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--card-2);
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+.streak-day.is-off {
+  opacity: 0.32;
+}
+.streak-day.is-done {
+  background: var(--accent-grad);
+  color: #fff;
+}
+.streak-day.is-today {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .phone.viewing-subpage .bottomnav {
   transform: translateY(100%);
 }

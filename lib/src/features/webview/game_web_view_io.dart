@@ -27,14 +27,32 @@ class _GameWebViewState extends State<GameWebView> {
     final isMobile = Platform.isAndroid || Platform.isIOS;
     if (!isMobile) return const _DesktopNotice();
 
-    return InAppWebView(
-      initialFile: AppConstants.gameEntryAsset,
-      initialSettings: WebViewConfig.settings,
-      onLoadStop: (controller, url) => widget.onLoaded(),
-      onReceivedError: (controller, request, error) => widget.onLoaded(),
-      onConsoleMessage: (controller, msg) =>
-          debugPrint('[webview] ${msg.message}'),
+    // ===== TEMP DIAGNOSTIC (Layer 1) — remove after release diagnosis =====
+    // Listener is NON-consuming (observational), so it does not change touch
+    // delivery to the WebView; it just logs raw pointers reaching the widget.
+    // Everything is prefixed "[webview]" so `adb logcat | grep webview` shows the
+    // whole ordered pipeline: [T1] flutter -> [T2] raw JS -> [T3] delegation -> [T4] action.
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) =>
+          debugPrint('[webview] [T1] flutter pointerDown @ ${e.localPosition}'),
+      onPointerUp: (e) => debugPrint('[webview] [T1] flutter pointerUp'),
+      child: InAppWebView(
+        initialFile: AppConstants.gameEntryAsset,
+        initialSettings: WebViewConfig.settings,
+        onLoadStop: (controller, url) {
+          debugPrint('[webview] [T1] onLoadStop (page finished loading)');
+          widget.onLoaded();
+        },
+        onReceivedError: (controller, request, error) {
+          debugPrint('[webview] [T1] onReceivedError ${error.description}');
+          widget.onLoaded();
+        },
+        onConsoleMessage: (controller, msg) =>
+            debugPrint('[webview] ${msg.message}'),
+      ),
     );
+    // ===== END TEMP DIAGNOSTIC =====
   }
 }
 

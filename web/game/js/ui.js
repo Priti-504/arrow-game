@@ -268,7 +268,8 @@
     const subpage =
       id === 'screen-achievement' ||
       id === 'screen-trophy' ||
-      id === 'screen-award';
+      id === 'screen-award' ||
+      id === 'screen-daily';
     phone.classList.toggle('viewing-subpage', subpage);
   }
   function setNav(nav) {
@@ -341,6 +342,23 @@
     return d.getTime() > new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   }
 
+  // Live completion fraction (0..1) of TODAY's daily challenge, derived ONLY from
+  // existing state (the live game board) — no new save field. Returns 1 if today
+  // is already completed, and 0 when today's challenge hasn't been played this
+  // session (so the current-day ring shows an empty arc for "available, not yet
+  // started"). Drives the current-day progress ring only; rewards are unchanged.
+  function todayProgressFraction() {
+    if (!challenges) return 0;
+    const today = new Date();
+    if (challenges.isDailyCompleted(today)) return 1;
+    if (!game || !currentChallenge || currentChallenge.type !== 'daily') return 0;
+    if (!sameDay(currentChallenge.date, today)) return 0;
+    const total = (currentChallenge.level && currentChallenge.level.arrows.length) || 0;
+    if (!total) return 0;
+    const remaining = (game.board && game.board.arrows.length) || 0;
+    return Math.max(0, Math.min(1, (total - remaining) / total));
+  }
+
   // Render the VIEWED month (viewYear/viewMonth) grid. "Today" and future
   // checks always use the real current date, so completed-day markers and
   // disabled future days stay correct in any month.
@@ -361,16 +379,33 @@
     for (let day = 1; day <= total; day++) {
       const date = new Date(y, m, day);
       const future = isFutureDate(date);
+      const done = challenges.isDailyCompleted(date);
+      const today = sameDay(date, now);
+      // Live progress of today's challenge (0 when not started); only meaningful
+      // for a not-yet-completed today.
+      const frac = today && !done && !future ? todayProgressFraction() : 0;
+      const partial = frac > 0; // started but not completed
+      // Mutually-exclusive priority (highest first): completed > partial > today
+      // > normal. Completed MUST win over "today" so a finished today renders as a
+      // solid green circle, never the blue current-day indicator.
       let cls = 'challenge-day';
       if (future) cls += ' is-disabled';
-      if (challenges.isDailyCompleted(date)) cls += ' is-done';
-      if (sameDay(date, now)) cls += ' is-today';
+      if (done) cls += ' is-done';            // solid green circle, white number kept
+      else if (partial) cls += ' is-current'; // circular progress ring
+      else if (today) cls += ' is-today';     // blue current-day circle (not started)
       if (sameDay(date, selectedDate)) cls += ' is-selected';
       const attr = future ? '' : ' data-cal-day="' + day + '"';
-      html += '<div class="' + cls + '"' + attr + '>' + day + '</div>';
+      // Progress ring fraction — only for the partial (current) state.
+      const style = partial
+        ? ' style="--pct:' + Math.round(frac * 100) + '"'
+        : '';
+      html +=
+        '<div class="' + cls + '"' + attr + style +
+        '><span class="challenge-day-num">' + day + '</span></div>';
     }
     grid.innerHTML = html;
     updatePlayState();
+    updateMonthNav();
     updateProgress();
     updateTrophy();
     updateStreak();
@@ -412,20 +447,76 @@
     el.textContent = '🏆';
   }
 
-  // Play targets the selected day; never allow launching a future date.
+  // Primary CTA visibility: the play/continue button appears ONLY when the
+  // selected day is available (not future) AND not yet completed. Once that day
+  // is completed (e.g. today's challenge is done) the button is hidden.
   function updatePlayState() {
     const btn = document.querySelector('#screen-challenge [data-action="play-daily"]');
     if (!btn) return;
-    const invalid = !selectedDate || isFutureDate(selectedDate);
-    btn.disabled = invalid;
-    btn.classList.toggle('is-disabled', invalid);
+    const date = selectedDate;
+    const available = !!date && !isFutureDate(date);
+    const completed = !!date && challenges.isDailyCompleted(date);
+    const show = available && !completed;
+    btn.hidden = !show;
+    btn.disabled = !show;
+    btn.classList.toggle('is-disabled', !show);
+  }
+
+  // Earliest month (as a year*12+month index) that has any challenge activity, or
+  // null when there's none. Reuses ChallengeManager's raw state — no new storage.
+  function earliestActivityMonth() {
+    if (!challenges || !challenges.getState) return null;
+    const st = challenges.getState();
+    let best = null;
+    function scan(map) {
+      for (const k in map) {
+        const p = k.split('-');
+        const yy = parseInt(p[0], 10), mm = parseInt(p[1], 10) - 1;
+        if (isNaN(yy) || isNaN(mm)) continue;
+        const v = yy * 12 + mm;
+        if (best === null || v < best) best = v;
+      }
+    }
+    scan(st.daily || {});
+    scan(st.monthly || {});
+    return best;
+  }
+  // Valid month range: from the earliest month with activity (or the current
+  // month if none) up to the current real month — future months are never
+  // viewable. Arrows are disabled AND hidden (visibility) at the limits so the
+  // month title stays centered with no layout shift.
+  function monthNavBounds() {
+    const now = new Date();
+    const cur = now.getFullYear() * 12 + now.getMonth();
+    const earliest = earliestActivityMonth();
+    const lower = earliest === null ? cur : Math.min(earliest, cur);
+    return { lower: lower, upper: cur };
+  }
+  function updateMonthNav() {
+    if (viewYear == null) return;
+    const prev = $('#challenge-prev');
+    const next = $('#challenge-next');
+    const b = monthNavBounds();
+    const viewed = viewYear * 12 + viewMonth;
+    const canPrev = viewed > b.lower;
+    const canNext = viewed < b.upper;
+    if (prev) {
+      prev.disabled = !canPrev;
+      prev.classList.toggle('is-hidden', !canPrev);
+    }
+    if (next) {
+      next.disabled = !canNext;
+      next.classList.toggle('is-hidden', !canNext);
+    }
   }
 
   function navMonth(delta) {
     if (viewYear == null) return;
-    viewMonth += delta;
-    while (viewMonth < 0) { viewMonth += 12; viewYear -= 1; }
-    while (viewMonth > 11) { viewMonth -= 12; viewYear += 1; }
+    const b = monthNavBounds();
+    const target = (viewYear * 12 + viewMonth) + delta;
+    if (target < b.lower || target > b.upper) return; // stay within valid range
+    viewYear = Math.floor(target / 12);
+    viewMonth = target - viewYear * 12;
     sfx.tap();
     renderCalendar();
   }
@@ -741,6 +832,128 @@
     showScreen('screen-award');
   }
 
+  // Full-screen Daily Streak detail page. Read-only: reuses the existing day-based
+  // streak data (store.stats.dailyStreak / lastPlayDay) — no new streak state. The
+  // week row is generated from TODAY (Monday-first), so it rolls over on its own.
+  function gotoDaily() {
+    const s = store.stats;
+    const streak = s.dailyStreak || 0;
+
+    $('#daily-title').textContent = t('dailyStreakTitle');
+    const icon = $('#daily-icon');
+    icon.textContent = '🔥';
+    icon.classList.remove('is-animate');
+    void icon.offsetWidth; // restart entrance animation (same as other detail pages)
+    icon.classList.add('is-animate');
+    $('#daily-headline').textContent = t('dayStreakHeadline', { n: streak });
+
+    // 'YYYY-M-D' key, matching how lastPlayDay is stored (see recordStatsOnWin).
+    const keyOf = (d) =>
+      d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayKey = keyOf(today);
+
+    // Days belonging to the CURRENT streak: lastPlayDay back (dailyStreak-1) days.
+    const streakDays = new Set();
+    if (s.lastPlayDay && streak > 0) {
+      const p = String(s.lastPlayDay).split('-').map(Number);
+      const last = new Date(p[0], p[1] - 1, p[2]);
+      last.setHours(0, 0, 0, 0);
+      for (let i = 0; i < streak; i++) {
+        const d = new Date(last);
+        d.setDate(last.getDate() - i);
+        streakDays.add(keyOf(d));
+      }
+    }
+
+    // Monday-first week containing today (generated dynamically from the date).
+    const ABBR = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']; // index by getDay()
+    const dow = today.getDay(); // 0=Sun..6=Sat
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + (dow === 0 ? -6 : 1 - dow));
+
+    const wk = $('#daily-weekdays');
+    const dd = $('#daily-days');
+    wk.innerHTML = '';
+    dd.innerHTML = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+
+      const label = document.createElement('span');
+      label.className = 'streak-weekday';
+      label.textContent = ABBR[d.getDay()];
+      wk.appendChild(label);
+
+      const cell = document.createElement('div');
+      cell.className = 'streak-day';
+      const k = keyOf(d);
+      if (streakDays.has(k)) {
+        cell.classList.add('is-done'); // completed -> filled circle + check
+        cell.textContent = '✓';
+      } else if (k === todayKey) {
+        cell.classList.add('is-today'); // current day -> active outline
+      } else {
+        cell.classList.add('is-off'); // past-not-done / future -> inactive
+      }
+      dd.appendChild(cell);
+    }
+
+    // Message reflects today's state.
+    const wonToday = streakDays.has(todayKey);
+    $('#daily-msg').textContent = wonToday ? t('streakKeptMsg') : t('streakExtendMsg');
+
+    showScreen('screen-daily');
+  }
+
+  // ---------------- puzzle difficulty (single source of truth) ----------------
+  // Ordered difficulty names (i18n keys). The band is chosen by
+  // getPuzzleDifficulty from the generator SPEC only — never from level numbers
+  // or hardcoded per-level ranges.
+  const DIFFICULTY_LABELS = ['veryEasy', 'easy', 'medium', 'hard', 'superHard', 'nightmare'];
+  // Lower bounds on the continuous complexity score that separate the bands
+  // above. The boundaries live on the score, so ANY spec — pack, daily, monthly
+  // or a future one — is graded by the exact same rule.
+  const DIFFICULTY_THRESHOLDS = [40, 60, 90, 140, 220];
+
+  // Derive a difficulty NAME purely from a board SPECIFICATION
+  // ({ rows, cols, minLen, maxLen }). Complexity grows with board size (area)
+  // and target snake length (longer snakes => longer winding lines and tighter
+  // move ordering, i.e. harder). Read-only: no board is generated or graded.
+  function getPuzzleDifficulty(spec) {
+    const s = spec || {};
+    const rows = +s.rows || 0;
+    const cols = +s.cols || 0;
+    const minLen = +s.minLen || 0;
+    const maxLen = +s.maxLen || minLen || 0;
+    const area = rows * cols; // board size
+    const avgLen = (minLen + maxLen) / 2; // target snake length
+    const complexity = area + avgLen * avgLen;
+    let idx = 0;
+    while (
+      idx < DIFFICULTY_THRESHOLDS.length &&
+      complexity >= DIFFICULTY_THRESHOLDS[idx]
+    ) {
+      idx++;
+    }
+    return t(DIFFICULTY_LABELS[idx]);
+  }
+
+  // Resolve the generator spec backing the puzzle being entered, reusing the
+  // EXISTING specifications (ArrowsLevels.SPECS / ChallengeManager specs) exactly
+  // as the generators do — no spec values are duplicated here.
+  function puzzleSpec(level) {
+    if (gameMode === 'challenge' && currentChallenge) {
+      return currentChallenge.type === 'monthly' ? C.MONTHLY_SPEC : C.DAILY_SPEC;
+    }
+    // Same spec the generator used for this index (pack spec, or the cycled
+    // Nightmare style beyond the pack) — one source of truth, so the label
+    // always matches the actual board and stays "Nightmare" for endless play.
+    return window.ArrowsLevels.specForIndex(level.index || 1);
+  }
+
   // ---------------- game ----------------
   // Shared board setup for both normal levels and challenges — identical to the
   // original startLevel body (board rendering / gameplay are untouched).
@@ -757,6 +970,9 @@
     layoutBoard();
     renderBoard();
     renderLives();
+    // Difficulty label above the hearts — refreshed for every puzzle entered.
+    const diffEl = $('#difficulty-label');
+    if (diffEl) diffEl.textContent = getPuzzleDifficulty(puzzleSpec(level));
     updateHintBadge();
     hintTextEl.textContent = t('tapHint');
   }
@@ -800,15 +1016,33 @@
   }
 
   function layoutBoard() {
-    const maxW = Math.min(phone.clientWidth - 40, 380);
-    const maxH = phone.clientHeight - 300;
-    const limit = Math.min(maxW, maxH);
-    cellSize = Math.floor(
-      limit / Math.max(currentLevel.rows, currentLevel.cols)
-    );
-    cellSize = Math.max(30, Math.min(cellSize, 74));
-    boardEl.style.width = cellSize * currentLevel.cols + 'px';
-    boardEl.style.height = cellSize * currentLevel.rows + 'px';
+    const cols = currentLevel.cols;
+    const rows = currentLevel.rows;
+    // Direct responsive cell size, measured from the REAL board container so the
+    // board always fits the available viewport natively (no CSS scaling needed).
+    // Fall back to a phone-based estimate only if the container hasn't been laid
+    // out yet (clientWidth/Height still 0).
+    const wrap = boardEl.parentElement; // .board-wrap
+    const availW = (wrap && wrap.clientWidth) || phone.clientWidth - 40;
+    const availH = (wrap && wrap.clientHeight) || phone.clientHeight - 300;
+    // Largest whole-pixel cell that fits BOTH dimensions.
+    cellSize = Math.floor(Math.min(availW / cols, availH / rows));
+    cellSize = Math.min(cellSize, 96); // cap: small boards don't get giant cells
+    cellSize = Math.max(cellSize, 8); // tiny safety floor; never triggers on real screens
+    const boardW = cellSize * cols;
+    const boardH = cellSize * rows;
+    boardEl.style.width = boardW + 'px';
+    boardEl.style.height = boardH + 'px';
+    // Under normal devices the board already fits, so `fit` is 1 and no transform
+    // is applied. The uniform scale-to-fit stays ONLY as a final safety net for
+    // extreme/unusual screens where even the 8px safety cell would overflow. It is
+    // uniform, so grid size, geometry, hit-areas and gameplay are unchanged.
+    const fit =
+      availW > 0 && availH > 0
+        ? Math.min(1, availW / boardW, availH / boardH)
+        : 1;
+    boardEl.style.transformOrigin = 'center center';
+    boardEl.style.transform = fit < 1 ? 'scale(' + fit + ')' : '';
   }
 
   const center = (p) => [
@@ -838,8 +1072,15 @@
   }
 
   // Geometry constants (fractions of the cell pitch) — tuned to the reference:
-  // very thin line, small square-ish corner radius, compact chevron.
-  const LINE_W = (s) => Math.max(2, s * 0.085);
+  // slim, elegant line (matching the Play-Store arrows), small square-ish corner
+  // radius, compact chevron. Only the STROKE WIDTH is tuned here (now 0.12 of the
+  // cell pitch — the slimmest value that still stays clearly above the 2px floor
+  // on the smallest 13x13 Nightmare cell, ~2.8px); path geometry, arrowhead
+  // shape, cell positions, spacing, hit-target, rounded caps/joins and animations
+  // are untouched. The arrowhead's outline stroke (lineW * 0.9 below) scales with
+  // it, so the chevron stays proportional. The max(2, ...) floor keeps the line
+  // at least 2px so arrows never disappear on the densest boards.
+  const LINE_W = (s) => Math.max(2, s * 0.12);
   const CORNER = 0.18; // bend radius
   const TIP = 0.36; // triangle tip past the head cell center
   const HEAD_LEN = 0.20; // triangle length (tip to base)
@@ -1248,6 +1489,89 @@
     if (s.winStreak >= AWARD_BY_KEY.unstoppable.required) s.awards.unstoppable = true;
   }
 
+  // Single source of truth for the Level Complete celebration messages, tiered by
+  // performance (star rating). Higher stars => more emphatic praise.
+  const CELEBRATIONS = {
+    3: ['Perfect!', 'Outstanding!', 'Incredible!', 'Superb!', 'Brilliant!'],
+    2: ['Amazing!', 'Fantastic!', 'Excellent!', 'Awesome!'],
+    1: ['Great!', 'Nice Work!', 'Well Done!'],
+  };
+  // Shared recent-history cache so messages feel varied over a long session.
+  const CELEBRATION_HISTORY_MAX = 4;
+  const celebrationHistory = [];
+  // Pick a message from the star tier, avoiding recently-shown ones when possible;
+  // only allow a repeat once every option in that tier has been used recently.
+  function pickCelebration(stars) {
+    const pool = CELEBRATIONS[stars] || CELEBRATIONS[1];
+    let choices = pool.filter((m) => celebrationHistory.indexOf(m) === -1);
+    if (choices.length === 0) choices = pool; // every option used recently -> allow repeat
+    const msg = choices[Math.floor(Math.random() * choices.length)];
+    celebrationHistory.push(msg);
+    if (celebrationHistory.length > CELEBRATION_HISTORY_MAX) celebrationHistory.shift();
+    return msg;
+  }
+
+  // Play-Store-style celebration shown BEFORE the Level Complete dialog. Purely
+  // visual: reuses the existing .overlay (backdrop/fade) and the win jingle
+  // already sounded by onWin. Auto-dismisses after a short duration; tap anywhere
+  // to skip. `stars` selects the performance-based message only — rewards are
+  // unchanged and shown by the normal Level Complete dialog, not here.
+  let celebrateTimer = null;
+  function showCelebration(stars, onDone) {
+    const overlay = $('#celebrate-overlay');
+    if (!overlay) { onDone(); return; }
+
+    // Performance-based message (tiered by star rating, history-aware) — now the
+    // sole, centered focus of the celebration.
+    $('#celebrate-text').textContent = pickCelebration(stars);
+
+    // Restart the entrance animation (message fades/scales in).
+    const content = $('#celebrate-content');
+    content.classList.remove('is-in');
+    void content.offsetWidth;
+    content.classList.add('is-in');
+    overlay.classList.add('is-active');
+
+    // Spawn confetti AFTER the overlay is displayed so the fall distance is read
+    // from the now-laid-out container height.
+    spawnConfetti($('#celebrate-confetti'));
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(celebrateTimer);
+      overlay.onclick = null;
+      overlay.classList.remove('is-active');
+      // Clear confetti once the overlay has faded out.
+      setTimeout(() => { $('#celebrate-confetti').innerHTML = ''; }, 300);
+      onDone();
+    };
+    celebrateTimer = setTimeout(finish, 1600); // existing-style short duration
+    overlay.onclick = finish; // tap to skip
+  }
+
+  // Lightweight confetti using the theme's own colours. No new sound/system.
+  function spawnConfetti(container) {
+    container.innerHTML = '';
+    const colors = [
+      'var(--accent)', 'var(--gold)', 'var(--heart)', 'var(--accent-2)', 'var(--navy)',
+    ];
+    const fall = (container.clientHeight || 700) + 24;
+    for (let i = 0; i < 32; i++) {
+      const p = document.createElement('span');
+      p.className = 'confetti-piece';
+      p.style.left = Math.random() * 100 + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+      p.style.animationDuration = (1.1 + Math.random() * 0.8).toFixed(2) + 's';
+      p.style.setProperty('--fall', fall + 'px');
+      p.style.setProperty('--drift', ((Math.random() * 2 - 1) * 60).toFixed(0) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 540).toFixed(0) + 'deg');
+      container.appendChild(p);
+    }
+  }
+
   function onWin() {
     if (gameMode === 'challenge') { onChallengeWin(); return; }
     // Snapshot progress so we can sound the milestones that this win triggers.
@@ -1288,23 +1612,27 @@
         ],
       });
 
-    // Daily-streak celebration. streakUp is true only when today's day-based
-    // streak actually advanced, which the streak logic allows once per calendar
-    // day (first win of a new day). Replaying levels the same day leaves
-    // dailyStreak unchanged, so this is skipped — no separate flag needed.
-    if (streakUp) {
-      showDialog({
-        icon: '🔥',
-        title: t('dayStreakTitle', { n: store.stats.dailyStreak }),
-        stars: 0,
-        msg: t('dayStreakSub'),
-        actions: [
-          { label: t('continueLabel'), primary: true, fn: showLevelComplete },
-        ],
-      });
-    } else {
-      showLevelComplete();
-    }
+    // Existing post-win flow (unchanged): daily-streak celebration then the
+    // Level Complete dialog. streakUp is true only when today's day-based streak
+    // actually advanced (first win of a new day).
+    const proceed = () => {
+      if (streakUp) {
+        showDialog({
+          icon: '🔥',
+          title: t('dayStreakTitle', { n: store.stats.dailyStreak }),
+          stars: 0,
+          msg: t('dayStreakSub'),
+          actions: [
+            { label: t('continueLabel'), primary: true, fn: showLevelComplete },
+          ],
+        });
+      } else {
+        showLevelComplete();
+      }
+    };
+
+    // Play-Store-style celebration first, then continue to the normal flow.
+    showCelebration(stars, proceed);
   }
 
   function onLose() {
@@ -1327,27 +1655,6 @@
   function isMonthlyMode() {
     return !!(currentChallenge && currentChallenge.type === 'monthly');
   }
-  // Trophy-state label for a month (shared with the completion summary).
-  function trophyStateLabel(date) {
-    const p = challenges.getMonthProgress(date);
-    return p.completed === 0 ? t('locked')
-      : p.completed >= p.total ? t('completed')
-      : t('inProgress');
-  }
-  // Completion summary body (reuses the existing dialog's multi-line message).
-  function challengeCompleteMsg(monthly, date) {
-    const p = challenges.getMonthProgress(date);
-    const dateLabel = monthly
-      ? MONTHS_FULL[date.getMonth()] + ' ' + date.getFullYear()
-      : MONTHS[date.getMonth()] + ' ' + date.getDate() + ' ' + date.getFullYear();
-    return [
-      dateLabel,
-      t('streakLabel') + ': ' + challenges.getCurrentStreak(),
-      t('progressLabel') + ': ' + p.completed + ' / ' + p.total,
-      t('trophyLabel') + ': ' + trophyStateLabel(date),
-    ].join('\n');
-  }
-
   function onChallengeWin() {
     sfx.win();
     vibrate([20, 40, 20]);
@@ -1356,23 +1663,18 @@
     const date = monthly
       ? new Date()
       : (currentChallenge && currentChallenge.date) || new Date();
-    // Idempotent: ChallengeManager keeps best stars and never double-counts a
-    // day/month, so replaying an already-completed challenge grants nothing
-    // extra (no duplicate rewards) and simply re-shows the current summary.
+    // Save progress (idempotent: ChallengeManager keeps best stars and never
+    // double-counts a day/month, so replaying grants nothing extra).
     if (monthly) challenges.completeMonthly({ stars: stars, moves: game.moves });
     else challenges.completeDaily({ stars: stars, moves: game.moves }, date);
-    // Auto-refresh the dependent screens so they're current once the user
-    // closes the dialog and navigates to them.
+    // No completion popup. Refresh the dependent screens, then return straight to
+    // the Challenge Calendar using the standard screen transition. gotoChallenge
+    // → renderChallenge → renderCalendar redraws immediately, so the completed day
+    // is a solid green circle with its white number and the "Play Today's Challenge" button
+    // hides for the now-completed day — no need to reopen the screen.
     updateHome();
-    renderCalendar();
     renderCollection();
-    showDialog({
-      silent: true,
-      title: monthly ? t('monthlyChallengeComplete') : t('challengeComplete'),
-      stars: stars,
-      msg: challengeCompleteMsg(monthly, date),
-      actions: [{ label: t('backHome'), primary: true, fn: gotoHome }],
-    });
+    gotoChallenge();
   }
 
   function onChallengeLose() {
@@ -1636,6 +1938,8 @@
         }
         case 'trophy-back': sfx.back(); gotoCollection(); break;
         case 'award-back': sfx.back(); gotoCollection(); break;
+        case 'streak': sfx.click(); gotoDaily(); break;
+        case 'daily-back': sfx.back(); gotoHome(); break;
         case 'trophy-goto':
           if (trophyDetail) {
             sfx.click();

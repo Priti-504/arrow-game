@@ -15,7 +15,7 @@
       <!-- ===================== HOME ===================== -->
       <section class="screen screen--home is-active" id="screen-home">
         <div class="home-top">
-          <div class="streak-chip" id="streak-chip" title="Daily streak">
+          <div class="streak-chip" id="streak-chip" data-action="streak" role="button" title="Daily streak">
             <span class="streak-fire">🔥</span>
             <span id="streak-count">0</span>
           </div>
@@ -117,6 +117,29 @@
         </div>
       </section>
 
+      <!-- ===================== DAILY STREAK DETAIL ===================== -->
+      <section class="screen screen--achievement" id="screen-daily">
+        <header class="achievement-topbar">
+          <button class="icon-btn" data-action="daily-back" aria-label="Back">◀</button>
+          <h2 class="achievement-title" id="daily-title"></h2>
+          <span class="achievement-topbar-spacer"></span>
+        </header>
+
+        <div class="achievement-body">
+          <div class="achievement-icon" id="daily-icon">🔥</div>
+          <div class="achievement-headline" id="daily-headline"></div>
+          <div class="streak-week">
+            <div class="streak-weekdays" id="daily-weekdays"></div>
+            <div class="streak-days" id="daily-days"></div>
+          </div>
+          <p class="achievement-msg" id="daily-msg"></p>
+        </div>
+
+        <div class="achievement-actions">
+          <button class="btn btn--ghost" data-action="daily-back" data-i18n="close">Close</button>
+        </div>
+      </section>
+
       <!-- ===================== GAME ===================== -->
       <section class="screen screen--game" id="screen-game">
         <header class="game-topbar">
@@ -124,7 +147,10 @@
             <button class="icon-btn" data-action="back" aria-label="Back">◀</button>
             <button class="icon-btn" data-action="undo" aria-label="Undo">↺</button>
           </div>
-          <div class="lives" id="lives" aria-label="Lives"></div>
+          <div class="lives-wrap">
+            <span class="difficulty-label" id="difficulty-label"></span>
+            <div class="lives" id="lives" aria-label="Lives"></div>
+          </div>
           <div class="game-topbar-right"></div>
         </header>
         <div class="game-divider"></div>
@@ -286,6 +312,16 @@
           <div class="dialog-stars" id="dialog-stars"></div>
           <p class="dialog-msg" id="dialog-msg"></p>
           <div class="dialog-actions" id="dialog-actions"></div>
+        </div>
+      </div>
+
+      <!-- Level-complete celebration (shown before the Level Complete dialog).
+           Reuses the .overlay backdrop/fade; content is the celebration message,
+           plus confetti. -->
+      <div class="overlay celebrate-overlay" id="celebrate-overlay" aria-hidden="true">
+        <div class="celebrate-confetti" id="celebrate-confetti"></div>
+        <div class="celebrate-content" id="celebrate-content">
+          <div class="celebrate-text" id="celebrate-text"></div>
         </div>
       </div>
 
